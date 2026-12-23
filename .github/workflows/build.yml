@@ -5,6 +5,7 @@ name: Build apps
 on:
   push:
     branches: [main, master]
+    paths-ignore: ['web/**', '.github/workflows/web.yml', '**.md']
   workflow_dispatch:
 
 env:

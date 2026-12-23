@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions: { contents: read }
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
       # Browsers only let this site read the API if the server sends Access-Control-Allow-* headers
@@ -23,6 +23,13 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build web --release --no-web-resources-cdn --base-href "/${GITHUB_REPOSITORY#*/}/"
+      - name: Attach a copy to the releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd build/web && zip -qr "$RUNNER_TEMP/OFA-web.zip" .)
+          gh release delete web-latest --yes --cleanup-tag || true
+          gh release create web-latest "$RUNNER_TEMP/OFA-web.zip" --target "$GITHUB_SHA" --latest=false --title "OFA web app" --notes "Newest web build, made for the address /ofa-app/."
       - uses: actions/upload-pages-artifact@v5
         with: { path: build/web }
 
