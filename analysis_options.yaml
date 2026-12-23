@@ -1,0 +1,4 @@
+analyzer:
+  errors:
+    # package:flutter/material.dart is moving to its own package (material_ui); both work today
+    deprecated_member_use: ignore
