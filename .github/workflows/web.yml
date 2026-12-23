@@ -5,6 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency: { group: web, cancel-in-progress: true }
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -38,6 +40,19 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.page.outputs.page_url }}' }
+    timeout-minutes: 130
     steps:
+      # Settings > Pages > Source must be "GitHub Actions". Waits up to 2 hours for it.
+      - name: Wait until GitHub Pages is on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 360); do
+            T=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null) || T=off
+            if [ "$T" = workflow ]; then echo "Pages is on"; exit 0; fi
+            [ $((i % 15)) = 1 ] && echo "Pages: $T"
+            sleep 20
+          done
+          echo "::error::Turn on GitHub Pages: Settings > Pages > Source > GitHub Actions"; exit 1
       - id: page
         uses: actions/deploy-pages@v5
