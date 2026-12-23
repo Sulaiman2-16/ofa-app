@@ -1,0 +1,36 @@
+# Builds the Flutter web app and publishes it with GitHub Pages.
+name: Web app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+      # Browsers only let this site read the API if the server sends Access-Control-Allow-* headers
+      - name: Does the API accept this site
+        continue-on-error: true
+        run: |
+          O="https://${GITHUB_REPOSITORY_OWNER,,}.github.io"; U="https://app.ol-cards.com/api/index.php?r=bootstrap"
+          echo "== preflight"; curl -sS -m 20 -i -X OPTIONS "$U" -H "Origin: $O" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: x-app-key,x-device-id" | head -25
+          echo "== request"; curl -sS -m 20 -o /dev/null -D - "$U" -H "Origin: $O"
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.4, channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter build web --release --no-web-resources-cdn --base-href "/${GITHUB_REPOSITORY#*/}/"
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: build/web }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.page.outputs.page_url }}' }
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v5

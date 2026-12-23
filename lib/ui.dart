@@ -89,7 +89,7 @@ class NetImage extends StatelessWidget {
 
   Widget _img(String u, Widget Function() onError, {VoidCallback? onLoad}) => CachedNetworkImage(
         imageUrl: u,
-        cacheManager: kIsWeb ? null : _images,
+        cacheManager: _images,
         width: width,
         height: height,
         fit: fit,
@@ -106,10 +106,23 @@ class NetImage extends StatelessWidget {
               },
       );
 
+  /// In a browser an <img> element is used when the image server does not allow direct reading.
+  Widget _webImg(String u, Widget Function() onError) => Image.network(
+        u,
+        key: ValueKey(u),
+        width: width,
+        height: height,
+        fit: fit,
+        alignment: align,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        errorBuilder: (_, _, _) => onError(),
+      );
+
   @override
   Widget build(BuildContext context) {
     if (!isUrl(url)) return fallback;
     final small = _small(url, w);
+    if (kIsWeb) return _webImg(small, () => small == url ? fallback : _webImg(url, () => fallback));
     if (small == url) return _img(url, () => fallback);
     return _img(small, () => _img(url, () => fallback, onLoad: () => _direct.add(_host(url))));
   }
